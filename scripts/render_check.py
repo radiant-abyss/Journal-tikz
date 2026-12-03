@@ -67,6 +67,7 @@ def parse_args(argv):
         "--timeout", type=positive_int, default=120,
         help="timeout in seconds per external command (default: 120)"
     )
+    parser.add_argument("--grayscale", action="store_true", help="also render a grayscale print proof of the PDF")
     args = parser.parse_args(argv)
     args.source = args.source.resolve()
     if args.source.suffix.lower() != ".tex" or not args.source.is_file():
@@ -172,11 +173,11 @@ def inspect_log(log_path, overfull_tolerance):
     return errors, warnings
 
 
-def render_preview(pdftoppm, pdf, dpi, timeout):
-    prefix = pdf.parent / "preview"
+def render_preview(pdftoppm, pdf, dpi, timeout, grayscale=False):
+    prefix = pdf.parent / ("preview-gray" if grayscale else "preview")
     command = [
         pdftoppm, "-f", "1", "-l", "1", "-singlefile",
-        "-cropbox", "-r", str(dpi), "-png", str(pdf), str(prefix),
+        "-cropbox", "-r", str(dpi), *(["-gray"] if grayscale else []), "-png", str(pdf), str(prefix),
     ]
     output = run(command, pdf.parent, timeout)
     preview = prefix.with_suffix(".png")
@@ -222,12 +223,18 @@ def main(argv=None):
                 )
             preview = render_preview(programs["pdftoppm"], pdf, args.dpi, args.timeout)
             shutil.copyfile(preview, png_path)
+            if args.grayscale:
+                gray = render_preview(programs["pdftoppm"], pdf, args.dpi, args.timeout, grayscale=True)
+                gray_path = args.out_dir / f"{args.source.stem}-gray.png"
+                shutil.copyfile(gray, gray_path)
     except (OSError, RuntimeError, subprocess.TimeoutExpired) as error:
         print(f"error: {error}", file=sys.stderr)
         return 1
 
     print(f"PDF: {pdf_path}")
     print(f"PNG (page 1, {args.dpi} DPI): {png_path}")
+    if args.grayscale:
+        print(f"Grayscale print proof: {gray_path}")
     print(f"TeX log: {log_path}")
     print(f"Pages: {pages}; page size: {width:.3f} x {height:.3f} mm")
     for message in warnings:

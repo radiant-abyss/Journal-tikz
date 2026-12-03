@@ -1,0 +1,56 @@
+% !TeX program = xelatex
+\documentclass[border=0pt]{standalone}
+\usepackage[UTF8,fontset=fandol]{ctex}
+\usepackage{tikz}
+\setsansfont{TeX Gyre Heros}
+\input{coverage-data/axes.tex}
+\input{labels.tex}
+\definecolor{ink}{HTML}{20323C}\definecolor{quiet}{HTML}{51636D}
+\definecolor{first}{HTML}{006A70}\definecolor{second}{HTML}{A9482A}
+\definecolor{grid}{HTML}{D5DDDE}
+\newcommand{\fs}[1]{\fontsize{#1}{#1}\selectfont}
+\tikzset{head/.style={anchor=west,font=\sffamily\bfseries\fs{9}},
+ note/.style={font=\sffamily\fs{7.3},text=quiet}, smallnote/.style={font=\sffamily\fs{6.9},text=quiet},
+ fir/.style={first,line width=.95pt},sec/.style={second,line width=.87pt,dash pattern=on 2.8pt off 1.2pt}}
+\newcommand{\Effect}[7]{%
+  \node[anchor=west,note] at (1,#1) {#2};
+  \ifnum\IntervalOn=1
+  \draw[#3,line width=1.1pt] ({19+88*#5},#1)--({19+88*#6},#1);
+  \foreach \x in {#5,#6}{\draw[#3,line width=.48pt] ({19+88*\x},{#1-1})--++(0,2);}\fi
+  \fill[#3] ({19+88*#4},#1) circle[radius=.9mm];
+  \node[anchor=west,note,text=#3] at (118,#1) {\(#7\)};}
+\begin{document}
+\begin{tikzpicture}[x=1mm,y=1mm,text=ink,font=\sffamily,inner sep=0pt,outer sep=0pt]
+\path[use as bounding box] (0,0) rectangle (150,91);
+\node[head] at (1.2,87.2) {a\enspace 低于或等于给定比值的样本比例};
+\draw[fir] (81.5,87.2)--++(5,0);\node[note,anchor=west] at (87.7,87.2) {\FirstLabel};
+\draw[sec] (112.3,87.2)--++(5,0);\node[note,anchor=west] at (118.5,87.2) {\SecondLabel};
+\foreach \p/\lab in {0/0,.25/25,.5/50,.75/75,1/100}{
+  \draw[grid,line width=.3pt] (19,{40+40*\p})--++(88,0);
+  \node[note,anchor=east] at (17.5,{40+40*\p}) {\lab\%};}
+\draw[quiet,line width=.34pt] (19,80)--(19,40)--(107,40);
+\draw[quiet!75,dashed,line width=.38pt] ({19+88*\Limit},40)--++(0,40);
+\begin{scope}[shift={(19,40)},x=88mm,y=40mm]
+  \draw[fir,line join=round] plot file {coverage-data/First.dat};
+  \draw[sec,line join=round] plot file {coverage-data/Second.dat};
+  \fill[first] (\Limit,\FirstFrac) circle[radius=.85mm];
+  \draw[second,line width=.7pt] (\Limit,\SecondFrac) circle[radius=1.05mm];
+\end{scope}
+\node[note,anchor=west] at (113.5,74) {\(r\le\Target\)};
+\node[note,anchor=west,text=first] at (113.5,65) {\FirstLabel\ \FirstCount/\Subjects};
+\node[note,anchor=west,text=second] at (113.5,57) {\SecondLabel\ \SecondCount/\Subjects};
+\foreach \p/\v in \Ticks{\draw[quiet,line width=.3pt] ({19+88*\p},40)--++(0,-.7);
+  \node[smallnote] at ({19+88*\p},37.4) {\v};}
+\node[head] at (1.2,30.4) {b\enspace 配对几何平均};
+\ifnum\IntervalOn=1 \node[smallnote,anchor=west] at (38,30.4) {横线为 95\% 自助区间};
+\else \node[smallnote,anchor=west] at (38,30.4) {有层内仅一个样本，区间未估计};\fi
+\node[smallnote,anchor=west] at (117.5,30.4) {误差比};
+\draw[quiet!75,dashed,line width=.38pt] ({19+88*\Equal},9.4)--++(0,16.3);
+\Effect{22.6}{\FirstLabel}{first}{\FirstMean}{\FirstLo}{\FirstHi}{\FirstValue}
+\Effect{14.5}{\SecondLabel}{second}{\SecondMean}{\SecondLo}{\SecondHi}{\SecondValue}
+\draw[quiet,line width=.32pt] (19,9)--(107,9);
+\foreach \p/\v in \Ticks{\draw[quiet,line width=.3pt] ({19+88*\p},9)--++(0,-.7);
+  \node[smallnote] at ({19+88*\p},6.5) {\v};}
+\node[note] at (63,2.1) {\RatioLabel（对数刻度）};
+\end{tikzpicture}
+\end{document}

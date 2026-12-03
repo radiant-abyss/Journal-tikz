@@ -1,0 +1,73 @@
+% Compile with XeLaTeX after prepare.py; only the scalar fields and color ramps are raster.
+\documentclass[border=0pt]{standalone}
+\usepackage[UTF8,fontset=fandol]{ctex}
+\usepackage{graphicx,tikz}
+\setsansfont{TeX Gyre Heros}
+\input{labels.tex}
+\input{field-data/axes.tex}
+\definecolor{ink}{HTML}{20323C}
+\definecolor{muted}{HTML}{4D606A}
+\definecolor{grid}{HTML}{D7DFE1}
+\definecolor{aColor}{HTML}{2F5168}
+\definecolor{bColor}{HTML}{AA492E}
+\newcommand{\fs}[1]{\fontsize{#1}{#1}\selectfont}
+\tikzset{heading/.style={anchor=west,font=\sffamily\bfseries\fs{8.9}},
+  mini/.style={font=\sffamily\fs{6.6},text=muted},
+  lab/.style={font=\sffamily\fs{7.4},text=ink},
+  aLine/.style={draw=aColor,line width=.85pt,dash pattern=on 2.7pt off 1.25pt,line join=round},
+  bLine/.style={draw=bColor,line width=.9pt,line join=round}}
+\newcommand{\Along}[4]{%
+  \foreach \p/\val in #4{
+    \ifdim\p pt<.035pt \def\anch{west}\else
+      \ifdim\p pt>.965pt \def\anch{east}\else \def\anch{center}\fi\fi
+    \draw[muted,line width=.27pt] ({#1+#2*\p},#3)--++(0,-.7);
+    \node[mini,anchor=\anch] at ({#1+#2*\p},{#3-2.5}) {\val};}}
+\newcommand{\Bar}[4]{%
+  \node[anchor=south west] at (#1,95.2) {\includegraphics[width=#2mm,height=1.8mm]{field-data/#3-bar.png}};
+  \Along{#1}{#2}{95.2}{#4}}
+\newcommand{\Key}[1]{\hspace{1.2mm}\tikz[baseline=-.3ex]\draw[#1] (0,0)--(5mm,0);}
+\newcommand{\Field}[3]{%
+  \node[heading] at (#1,88.6) {#3};
+  \node[anchor=south west] at (#1,58.7) {\includegraphics[width=42.5mm,height=26.5mm]{field-data/#2.png}};
+  \draw[black!55,line width=.38pt] ({#1+42.5*\CutPos},58.7)--++(0,26.5);
+  \draw[white,line width=.42pt,dash pattern=on 1.45pt off 1.3pt] ({#1+42.5*\CutPos},58.7)--++(0,26.5);
+  \draw[muted!68,line width=.23pt] (#1,58.7) rectangle ++(42.5,26.5);
+  \Along{#1}{42.5}{58.7}{\TimeTicks}}
+\newcommand{\Curves}[6]{%
+  \begin{scope}[shift={(#1,9.4)}]
+    \foreach \p/\val in #5{
+      \draw[grid,line width=.26pt] (0,{27*\p})--(#2,{27*\p});
+      \node[mini,anchor=east] at (-.8,{27*\p}) {\val};}
+    \draw[muted,line width=.3pt] (0,27)--(0,0)--(#2,0);
+    \begin{scope}[x=#2mm,y=27mm]
+      #6
+      \draw[aLine] plot file {field-data/#3-a.dat};
+      \draw[bLine] plot file {field-data/#3-b.dat};
+    \end{scope}
+    \Along{0}{#2}{0}{#4}
+  \end{scope}}
+\begin{document}
+\begin{tikzpicture}[x=1mm,y=1mm,font=\sffamily,text=ink,inner sep=0pt,outer sep=0pt]
+  \path[use as bounding box] (0,0) rectangle (150,99);
+  \node[lab,anchor=west] at (1.1,96.1) {点态误差\ErrorUnit};
+  \Bar{23}{52}{error}{\ErrorTicks}
+  \node[lab,anchor=west] at (86,96.1) {误差差值};
+  \Bar{104}{42.5}{change}{\ChangeTicks}
+  \Field{11.5}{a}{a\enspace\MethodA\Key{aLine}}
+  \Field{57.8}{b}{b\enspace\MethodB\Key{bLine}}
+  \Field{104}{delta}{c\enspace\DifferenceLabel}
+  \foreach \p/\val in \SpaceTicks{\node[mini,anchor=east] at (10.7,{58.7+26.5*\p}) {\val};}
+  \node[lab,rotate=90] at (2.1,72) {\SpaceLabel};
+  \node[mini] at (55.6,51.85) {\TimeLabel（\TimeScale 刻度）};
+  \node[mini] at (125,51.85) {斜纹表示\MethodB 误差较高};
+  \node[heading] at (11.5,44.6) {d\enspace 空间 RMS 随时间的变化};
+  \node[mini,anchor=east] at (94,44.6) {\CaseLabel};
+  \node[heading] at (105,44.6) {e\enspace 空间剖面};
+  \node[mini,anchor=east] at (146.5,44.6) {\(t=\CutTime\)};
+  \Curves{13.5}{80.5}{rms}{\TimeTicks}{\RmsTicks}{%
+    \draw[muted!80,line width=.4pt,dash pattern=on 1.5pt off 1.4pt] (\CutPos,0)--(\CutPos,1);}
+  \Curves{108.5}{38}{slice}{\SpaceTicks}{\CutTicks}{}
+  \node[lab] at (54,2) {\TimeLabel（\TimeScale 刻度）};
+  \node[lab] at (127.5,2) {\SpaceLabel};
+\end{tikzpicture}
+\end{document}
