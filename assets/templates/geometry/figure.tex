@@ -1,0 +1,135 @@
+\documentclass[10pt,tikz,border=0pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usetikzlibrary{calc}
+
+\definecolor{ink}{HTML}{193448}
+\definecolor{teal}{HTML}{007D83}
+\definecolor{rust}{HTML}{B74D2F}
+\definecolor{blue}{HTML}{416398}
+
+% Geometry in a common Cartesian coordinate system. The adjacency lists
+% describe this particular point set; update them together when replacing it.
+\def\Sites{A/.75/.85,B/1.10/4.85,P/2.15/3.05,R/3.30/5.45,%
+  S/3.75/1.05,Q/5.10/3.05,G/5.75/5.05,H/6.80/3.95,%
+  I/6.55/1.45,J/5.20/.65,K/.65/2.65}
+\def\DelaunayEdges{A/J,A/K,A/P,A/S,B/K,B/P,B/R,G/H,G/Q,G/R,%
+  H/I,H/Q,I/J,I/Q,J/Q,J/S,K/P,P/Q,P/R,P/S,Q/R,Q/S}
+
+% Each cXYZ is the circumcenter of the triangle with sites X, Y, and Z.
+\def\Circumcenters{AJS/2.68842/-5.62634,AKP/1.67883/1.80438,%
+  APS/2.21582/1.46266,BKP/1.17644/3.68834,BPR/2.40343/4.40408,%
+  GHQ/5.70742/3.95821,GQR/4.38430/4.38823,HIQ/6.35668/2.73183,%
+  IJQ/5.39488/1.86020,JQS/4.74622/1.83318,PQR/3.625/3.81875,%
+  PQS/3.625/2.59}
+\def\VoronoiEdges{HIQ/IJQ,HIQ/GHQ,IJQ/JQS,AJS/APS,AJS/JQS,%
+  JQS/PQS,PQR/BPR,PQR/GQR,PQR/PQS,PQS/APS,AKP/APS,AKP/BKP,%
+  GHQ/GQR,BKP/BPR}
+% For each convex-hull edge, a hull-facing ray is represented by its
+% circumcenter and a point beyond the plotting window.
+\def\VoronoiRays{AKP/-18.29037/.69498,AJS/1.79045/-25.60617,%
+  IJQ/15.59093/-15.34563,HIQ/26.25742/.74176,GHQ/20.17453/17.76773,%
+  GQR/7.60694/24.12688,BPR/-2.85892/23.69936,BKP/-18.41786/7.69627}
+
+\tikzset{
+  every node/.style={font=\fontsize{8}{9.5}\selectfont,text=ink,inner sep=1pt},
+  heading/.style={anchor=west,inner sep=0pt,font=\fontsize{8.7}{10}\selectfont},
+  mesh/.style={draw=ink!55,line width=.47pt},
+  ridge/.style={draw=ink!60,line width=.52pt,dash pattern=on 2.5pt off 1.55pt},
+  primal/.style={draw=rust,line width=1.05pt},
+  dual/.style={draw=teal,line width=1.05pt,dash pattern=on 2.5pt off 1.55pt},
+  viewport/.style={draw=ink!28,line width=.36pt},
+  circumference/.style={draw=blue!80,line width=.55pt,densely dotted},
+  site/.style={fill=ink,draw=none},
+  selected site/.style={fill=white,draw=ink,line width=.60pt},
+  center marker/.style={fill=white,draw=teal,line width=.66pt},
+}
+
+\newcommand{\PlaceSites}{%
+  \foreach \name/\px/\py in \Sites {\coordinate (\name) at (\px,\py);}%
+}
+\newcommand{\PlaceCenters}{%
+  \foreach \name/\px/\py in \Circumcenters {\coordinate (c\name) at (\px,\py);}%
+}
+\newcommand{\MarkSites}{%
+  \foreach \name/\px/\py in \Sites {\fill[site] (\name) circle[radius=1.18pt];}%
+}
+\newcommand{\MarkCenters}{%
+  \foreach \name in {cPQR,cPQS} {%
+    \draw[center marker] ($(\name)+(-1.5pt,-1.5pt)$)
+      rectangle ($(\name)+(1.5pt,1.5pt)$);%
+  }%
+}
+\newcommand{\DrawCircumcircle}[2]{%
+  \draw[circumference]
+    let \p1 = ($(#1)-(#2)$), \n1 = {veclen(\x1,\y1)} in
+    (#1) circle[radius=\n1];%
+}
+
+\begin{document}
+\begin{tikzpicture}[x=7mm,y=7mm,line cap=round,line join=round]
+  \path[use as bounding box] (-1.2mm,-1.6mm) rectangle (172.8mm,50mm);
+
+  \begin{scope}
+    \node[heading] at (0,6.72) {\textbf{(a)}\enspace Delaunay triangulation};
+    \PlaceSites
+    \fill[rust!11] (P) -- (Q) -- (R) -- cycle;
+    \fill[rust!11] (P) -- (Q) -- (S) -- cycle;
+    \foreach \start/\finish in \DelaunayEdges {
+      \draw[mesh] (\start) -- (\finish);
+    }
+    \draw[primal] (P) -- (Q);
+    \MarkSites
+    \node[below left=1.1pt] at (P) {$p$};
+    \node[below right=1.1pt] at (Q) {$q$};
+    \node[above=1.4pt] at (R) {$r$};
+    \node[below=1.2pt] at (S) {$s$};
+  \end{scope}
+
+  \begin{scope}[xshift=60mm]
+    \node[heading] at (0,6.72) {\textbf{(b)}\enspace Voronoi diagram};
+    \PlaceSites
+    \PlaceCenters
+    \begin{scope}
+      \clip (0,0) rectangle (7.55,6.20);
+      \foreach \start/\finish in \VoronoiEdges {
+        \draw[ridge] (c\start) -- (c\finish);
+      }
+      \foreach \start/\rayx/\rayy in \VoronoiRays {
+        \draw[ridge] (c\start) -- (\rayx,\rayy);
+      }
+      \draw[dual] (cPQR) -- (cPQS);
+    \end{scope}
+    \draw[viewport] (0,0) rectangle (7.55,6.20);
+    \MarkSites
+    \MarkCenters
+    \node[below left=.8pt] at (P) {$p$};
+    \node[below right=.8pt] at (Q) {$q$};
+  \end{scope}
+
+  \begin{scope}[xshift=120mm]
+    \node[heading] at (0,6.72) {\textbf{(c)}\enspace Local duality};
+    \begin{scope}[shift={(3.78,3.07)},scale=1.10,shift={(-3.625,-3.05)}]
+      \PlaceSites
+      \PlaceCenters
+      \DrawCircumcircle{cPQR}{P}
+      \DrawCircumcircle{cPQS}{P}
+      \coordinate (m) at ($(P)!0.5!(Q)$);
+      \draw[primal] (P) -- (Q);
+      \draw[dual] (cPQR) -- (cPQS);
+      \draw[mesh] ($(m)+(0,.20)$) -- ($(m)+(.20,.20)$) -- ($(m)+(.20,0)$);
+      \MarkCenters
+      \foreach \name in {P,Q} {\draw[selected site] (\name) circle[radius=1.63pt];}
+      \foreach \name in {R,S} {\fill[site] (\name) circle[radius=1.18pt];}
+      \node[left=1.4pt] at (P) {$p$};
+      \node[right=1.4pt] at (Q) {$q$};
+      \node[above=1.4pt] at (R) {$r$};
+      \node[below=1.4pt] at (S) {$s$};
+      \node[above right=.9pt] at (cPQR) {$c_r$};
+      \node[below left=1pt] at (cPQS) {$c_s$};
+      \node[below=1.2pt,text=rust] at ($(P)!0.82!(Q)$) {$e$};
+      \node[left=1.5pt,text=teal] at ($(m)!0.6!(cPQR)$) {$e^\ast$};
+    \end{scope}
+  \end{scope}
+\end{tikzpicture}
+\end{document}

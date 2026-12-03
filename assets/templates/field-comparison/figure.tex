@@ -1,0 +1,51 @@
+% Run python prepare.py --demo, or python prepare.py your.csv, beside this file.
+% For new data edit method names, units, and intended physical aspect ratio.
+\documentclass[border=0pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\input{field-meta.tex}
+\newcommand{\MethodA}{Centered difference}
+\newcommand{\MethodB}{Forward difference}
+\newcommand{\FieldLabel}{Signed derivative error}
+\definecolor{ink}{HTML}{253642}
+\pgfplotsset{
+  colormap={signed field}{
+    rgb255=(43,95,146) rgb255=(139,185,208) rgb255=(249,247,241)
+    rgb255=(224,166,126) rgb255=(155,65,46)},
+  field/.style={
+    view={0}{90},scale only axis,width=63mm,height=47.25mm,
+    axis equal image,enlargelimits=false,axis on top,anchor=south west,
+    axis line style={ink,line width=.35pt},tick style={ink,line width=.35pt},
+    tick align=outside,major tick length=1.6pt,
+    tick label style={font=\fontsize{7.5}{9}\selectfont,text=ink},
+    label style={font=\small,text=ink},title style={text=ink,font=\small,anchor=south west,
+      at={(axis description cs:0,1)},yshift=1.7mm,inner sep=0pt},
+    point meta min=-1,point meta max=1,
+    xlabel={$x$},ylabel={$y$},
+  },
+}
+\newcommand{\DrawField}[1]{%
+  \addplot3[surf,shader=interp,mesh/cols=\FieldCols,mesh/ordering=x varies,
+    point meta=explicit] table[x=x,y=y,z expr=0,meta=#1] {field.dat};}
+
+\begin{document}
+\begin{tikzpicture}
+  % Final two-column sheet; adjust panel geometry if the manuscript specifies a different width.
+  \path[use as bounding box] (-15mm,-12mm) rectangle (159mm,56mm);
+  \begin{axis}[field,at={(0mm,0mm)},title={\textbf{(a)}\enspace\MethodA}]
+    \DrawField{color_a}
+  \end{axis}
+  \begin{axis}[field,at={(72mm,0mm)},title={\textbf{(b)}\enspace\MethodB},
+    ylabel={},yticklabels={},colorbar,
+    colorbar style={at={(1.055,0)},anchor=south west,width=2.5mm,
+      ytick/.expanded={\FieldTicks},yticklabels/.expanded={\FieldTickLabels},
+      ylabel={\FieldLabel\FieldMultiplier},
+      ylabel style={font=\footnotesize,text=ink},
+      yticklabel style={font=\footnotesize,text=ink},
+      scaled y ticks=false}]
+    \DrawField{color_b}
+  \end{axis}
+\end{tikzpicture}
+\end{document}

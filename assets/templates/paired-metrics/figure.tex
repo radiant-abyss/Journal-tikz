@@ -1,0 +1,50 @@
+% Run python prepare.py --demo, or python prepare.py input.csv --candidate NAME --baseline NAME.
+% Compile with XeLaTeX. Every point is one case/seed pair. The numbers above
+% each plot count pairs where both errors are strictly smaller than the baseline.
+% Cases use the same pair of linear scales. The grid wraps after three cases.
+\documentclass[border=1mm]{standalone}
+\usepackage[UTF8,fontset=fandol]{ctex}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\definecolor{ink}{HTML}{263941}
+\definecolor{markcolor}{HTML}{235A70}
+\definecolor{guide}{HTML}{86969C}
+\definecolor{region}{HTML}{EBF2F1}
+\input{metrics-data.tex}
+\newlength{\PanelWidth}
+\setlength{\PanelWidth}{46mm}
+\newlength{\FullWidth}
+\setlength{\FullWidth}{\dimexpr(\PanelWidth+2mm)*\GridColumns+3mm\relax}
+\newcommand{\MetricPanel}[3]{%
+  \begin{minipage}[b]{\PanelWidth}\raggedright
+    {\small\sffamily\bfseries\strut#1\par}
+    {\footnotesize\sffamily Both lower: #2\strut\par}
+    \begin{tikzpicture}
+    \begin{axis}[
+      scale only axis,width=35mm,height=27mm,
+      xmin=\XMin,xmax=\XMax,ymin=\YMin,ymax=\YMax,
+      enlargelimits=false,axis lines=left,axis line style={-,ink,line width=.4pt},
+      tick align=outside,major tick length=1.6pt,
+      tick label style={font=\footnotesize},tick style={ink,line width=.4pt},
+      max space between ticks=32,
+    ]
+      \path[fill=region] (axis cs:0,0) rectangle (axis cs:1,1);
+      \draw[guide,dashed,line width=.45pt] (axis cs:1,\YMin)--(axis cs:1,\YMax);
+      \draw[guide,dashed,line width=.45pt] (axis cs:\XMin,1)--(axis cs:\XMax,1);
+      \addplot[only marks,mark=*,mark size=1.5pt,mark options={fill=markcolor,draw=white,line width=.3pt}]
+        coordinates {#3};
+    \end{axis}
+    \end{tikzpicture}
+  \end{minipage}}
+\begin{document}
+\begin{minipage}{\FullWidth}\sffamily\color{ink}\centering
+  {\raggedright\small\strut\textbf{Error ratios}\quad\MethodPair\par}
+  \vspace{1mm}
+  \setlength{\tabcolsep}{0pt}
+  \begin{tabular}{@{}c@{\hspace{.6mm}}c@{}}
+  \raisebox{-.5\height}{\rotatebox{90}{\footnotesize Early-layer error ratio}}
+    & \MetricGrid\\[-1.1mm]
+    & {\footnotesize Global error ratio}
+  \end{tabular}
+\end{minipage}
+\end{document}

@@ -1,0 +1,94 @@
+\documentclass[border=0pt]{standalone}
+\usepackage{lmodern}
+\usepackage{tikz,pgfplots}
+\usetikzlibrary{calc,plotmarks}
+\usepgfplotslibrary{groupplots}
+\pgfplotsset{compat=1.18}
+\DeclareMathSizes{8}{8}{7}{7}
+\DeclareMathSizes{9}{9}{7}{7}
+
+\definecolor{ink}{HTML}{193448}
+\definecolor{teal}{HTML}{007D83}
+\definecolor{rust}{HTML}{B74D2F}
+\definecolor{blue}{HTML}{416398}
+
+\pgfplotsset{
+  quantitative axis/.style={
+    scale only axis,
+    width=67mm, height=43mm,
+    axis lines=left,
+    axis line style={-,ink,line width=.45pt},
+    tick align=outside, major tick length=2.1pt,
+    tick style={ink,line width=.4pt},
+    tick label style={font=\fontsize{8}{9}\selectfont,text=ink},
+    label style={font=\fontsize{9}{11}\selectfont,text=ink},
+    ymajorgrids, major grid style={ink!13,line width=.3pt},
+    minor tick num=0,
+  },
+}
+\tikzset{
+  series/.style={line width=.85pt,mark size=1.6pt,mark options={solid,line width=.55pt}},
+  forward/.style={series,teal,solid,mark=*},
+  centered/.style={series,rust,dash pattern=on 3pt off 1.7pt,mark=square*,
+    mark options={solid,line width=.55pt,fill=white}},
+  five point/.style={series,blue,dash pattern=on 2.2pt off 1.25pt on .55pt off 1.25pt,mark=triangle*},
+}
+
+\begin{document}
+\begin{tikzpicture}[panel title/.style={anchor=south west,text=ink,inner sep=0pt,
+    font=\fontsize{10}{12}\selectfont\bfseries}]
+  % Fixed canvas width for journal double-column placement.
+  \path[use as bounding box] (-16mm,-17mm) rectangle (158mm,51mm);
+
+  \begin{groupplot}[
+    quantitative axis,
+    group style={group name=panels,group size=2 by 1,horizontal sep=19mm},
+  ]
+    \nextgroupplot[
+      xmode=log, ymode=log, log basis x=2,
+      xmin=.0016,xmax=.081,ymin=2.5e-9,ymax=1,
+      xtick={.001953125,.00390625,.0078125,.015625,.03125,.0625},
+      xticklabels={$2^{-9}$,$2^{-8}$,$2^{-7}$,$2^{-6}$,$2^{-5}$,$2^{-4}$},
+      ytick={1e-8,1e-6,1e-4,1e-2,1},
+      yticklabels={$10^{-8}$,$10^{-6}$,$10^{-4}$,$10^{-2}$,$10^{0}$},
+      xlabel={Relative step, $h/(2\pi)$},
+      ylabel={Derivative RMSE},
+    ]
+    \addplot[forward] table[col sep=comma,x=relative_step,y=forward] {convergence.csv};
+    \addplot[centered] table[col sep=comma,x=relative_step,y=centered] {convergence.csv};
+    \addplot[five point] table[col sep=comma,x=relative_step,y=five_point] {convergence.csv};
+
+    \nextgroupplot[
+      xmin=0,xmax=6.28318530717959,ymin=-1.02,ymax=1.02,
+      xtick={0,1.5707963268,3.1415926536,4.7123889804,6.2831853072},
+      xticklabels={$0$,$\pi/2$,$\pi$,$3\pi/2$,$2\pi$},
+      ytick={-1,-.5,0,.5,1},
+      xlabel={Position, $x$},
+      ylabel={Signed error, $e/h^p$},
+    ]
+    \addplot[ink!34,line width=.42pt,forget plot] coordinates {(0,0) (6.28318530717959,0)};
+    \addplot[forward,mark repeat=4] table[col sep=comma,x=x,y=forward] {error-profile.csv};
+    \addplot[centered,mark repeat=4,mark phase=2] table[col sep=comma,x=x,y=centered] {error-profile.csv};
+    \addplot[five point,mark repeat=4,mark phase=3] table[col sep=comma,x=x,y=five_point] {error-profile.csv};
+  \end{groupplot}
+
+  \node[panel title] at ($(panels c1r1.north west)+(0,2.2mm)$) {a\hspace{.65em} Convergence};
+  \node[panel title] at ($(panels c2r1.north west)+(0,2.2mm)$) {b\hspace{.65em} Error profile};
+
+  % Keep the legend shared so that the line and marker encodings agree in both panels.
+  \begin{scope}[shift={(panels c1r1.south west)},
+      legend text/.style={anchor=west,inner sep=0pt,text=ink,font=\fontsize{8.5}{10}\selectfont}]
+    \draw[forward] plot[mark indices={2}]
+      coordinates {(20mm,-13.8mm) (23.5mm,-13.8mm) (27mm,-13.8mm)};
+    \node[legend text] at (29mm,-13.8mm) {Forward ($p=1$)};
+
+    \draw[centered] plot[mark indices={2}]
+      coordinates {(59mm,-13.8mm) (62.5mm,-13.8mm) (66mm,-13.8mm)};
+    \node[legend text] at (68mm,-13.8mm) {Centered ($p=2$)};
+
+    \draw[five point] plot[mark indices={2}]
+      coordinates {(101mm,-13.8mm) (104.5mm,-13.8mm) (108mm,-13.8mm)};
+    \node[legend text] at (110mm,-13.8mm) {Five-point ($p=4$)};
+  \end{scope}
+\end{tikzpicture}
+\end{document}

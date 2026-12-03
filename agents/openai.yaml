@@ -1,0 +1,6 @@
+interface:
+  display_name: "期刊科研绘图 · Journal TikZ"
+  short_description: "告诉我想突出的现象，按实验数据选择图型，用 TikZ 绘制可编辑论文图"
+  default_prompt: "使用 $journal-tikz，我想突出【希望读者看出的现象】，数据在【文件或实验名】。请选合适的比较方式并直接出图。"
+policy:
+  allow_implicit_invocation: false

@@ -1,0 +1,64 @@
+% Synthetic example: copy this folder and run, in the copy:
+%   python prepare.py synthetic.csv --methods Baseline Adaptive
+% Then compile figure.tex. Set the two axis labels and units for the new experiment.
+% The budgets are categories. Pair objects within each budget; each box shows the
+% marginal distribution of those matched objects, not within-object differences.
+% Caption: boxes span Q1 to Q3, the bar is the median and the diamond the mean.
+% Whiskers reach the furthest observation within 1.5 IQR. Circles are outliers.
+\documentclass[border={0pt 1mm}]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{pgfplots}
+\usepgfplotslibrary{statistics}
+\usetikzlibrary{plotmarks,calc}
+\pgfplotsset{compat=1.18}
+\definecolor{ink}{HTML}{263743}
+\definecolor{teal}{HTML}{006D70}
+\definecolor{rust}{HTML}{98512C}
+\input{boxes.tex}
+\pgfplotsset{
+  first box/.style={draw=teal,fill=teal!32},
+  second box/.style={draw=rust,fill=white},
+}
+\newcommand{\PlotBox}[8]{%
+  \addplot+[#1,line width=.7pt,mark=o,mark size=1.25pt,
+    mark options={solid,fill=white},forget plot,
+    boxplot prepared={draw position=#2,lower whisker=#3,lower quartile=#4,
+      median=#5,upper quartile=#6,upper whisker=#7}] coordinates {#8};
+}
+\newcommand{\PlotMean}[2]{%
+  \addplot[only marks,mark=diamond*,mark size=1.4pt,ink,forget plot]
+    coordinates {(#1,#2)};
+}
+\begin{document}
+\begin{tikzpicture}
+  \begin{axis}[
+    width=66mm,height=40mm,scale only axis,
+    boxplot/draw direction=y,boxplot/box extend=.32,
+    budget ticks,
+    xlabel={Evaluation budget},ylabel={Absolute error (ms)},
+    axis lines=left,axis line style={-,ink,line width=.45pt},
+    tick align=outside,tick style={ink,line width=.4pt},major tick length=2pt,
+    tick label style={font=\fontsize{8}{9}\selectfont,text=ink},
+    label style={font=\fontsize{9}{10}\selectfont,text=ink},
+    ymajorgrids,major grid style={ink!14,line width=.3pt},
+    legend to name=methodkey,legend columns=3,legend cell align=left,
+    legend style={draw=none,fill=none,font=\fontsize{8}{9}\selectfont,
+      column sep=2pt,cells={anchor=west}},
+  ]
+    \DrawBoxes
+    \addlegendimage{area legend,first box}
+    \addlegendentryexpanded{\FirstMethod}
+    \addlegendimage{area legend,second box}
+    \addlegendentryexpanded{\SecondMethod}
+    \addlegendimage{only marks,mark=diamond*,mark size=1.4pt,ink}
+    \addlegendentry{Mean}
+  \end{axis}
+  \node[anchor=south,inner sep=0pt] at ([yshift=1mm]current bounding box.north)
+    {\pgfplotslegendfromname{methodkey}};
+  % Pad a normal-sized figure to the target width. Long labels can still expand
+  % the natural bounding box and will be caught by render_check.py --width-mm.
+  \coordinate (figurecenter) at (current bounding box.center);
+  \path (figurecenter) ++(-43mm,0) -- ++(86mm,0);
+\end{tikzpicture}
+\end{document}
